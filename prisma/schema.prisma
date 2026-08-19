@@ -44,6 +44,16 @@ enum PaymentMethod {
   OTHER
 }
 
+model Agency {
+  id      String  @id @default("default")
+  name    String  @default("Caliber")
+  email   String?
+  phone   String?
+  address String?
+  taxId   String?
+  terms   String?
+}
+
 model User {
   id           String   @id @default(cuid())
   name         String
@@ -56,6 +66,8 @@ model User {
 
   assignedTasks Task[]
   timeEntries   TimeEntry[]
+  assignments   Assignment[]
+  timeOff       TimeOff[]
 
   @@index([role])
 }
@@ -114,6 +126,7 @@ model Task {
   updatedAt      DateTime   @updatedAt
 
   timeEntries TimeEntry[]
+  assignments Assignment[]
 
   @@index([projectId])
   @@index([assigneeId])
@@ -187,4 +200,35 @@ model Payment {
   createdAt DateTime      @default(now())
 
   @@index([invoiceId])
+}
+
+model Assignment {
+  id              String   @id @default(cuid())
+  taskId          String
+  task            Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  startDate       DateTime
+  endDate         DateTime
+  durationMinutes Int
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([userId, startDate, endDate])
+  @@index([taskId])
+  @@index([startDate, endDate])
+}
+
+model TimeOff {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  startDate DateTime
+  endDate   DateTime
+  label     String   @default("Time off")
+  createdAt DateTime @default(now())
+
+  @@index([userId, startDate, endDate])
+  @@index([startDate, endDate])
 }

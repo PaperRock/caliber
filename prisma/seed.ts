@@ -274,6 +274,60 @@ async function main() {
     });
   }
 
+  await prisma.agency.upsert({
+    where: { id: "default" },
+    update: {},
+    create: {
+      id: "default",
+      name: "Caliber Studio",
+      email: "billing@caliber.studio",
+      phone: "+1 (555) 010-2030",
+      address: "400 Market Street, Suite 120\nPortland, OR 97201",
+      taxId: "US-EIN 12-3456789",
+      terms: "Payment due within 30 days of the invoice date.",
+    },
+  });
+
+  await prisma.assignment.upsert({
+    where: { id: "seed-assignment-homepage" },
+    update: {},
+    create: {
+      id: "seed-assignment-homepage",
+      taskId: "seed-task-homepage",
+      userId: member.id,
+      startDate: new Date("2026-08-17"),
+      endDate: new Date("2026-08-21"),
+      durationMinutes: 1500,
+      notes: "Homepage build and content pass.",
+    },
+  });
+
+  await prisma.assignment.upsert({
+    where: { id: "seed-assignment-onboarding" },
+    update: {},
+    create: {
+      id: "seed-assignment-onboarding",
+      taskId: "seed-task-onboarding",
+      userId: admin.id,
+      startDate: new Date("2026-08-17"),
+      endDate: new Date("2026-08-21"),
+      durationMinutes: 900,
+      notes: "Onboarding flow, plus review of homepage copy.",
+    },
+  });
+
+  await prisma.timeOff.upsert({
+    where: { id: "seed-timeoff-member" },
+    update: {},
+    create: {
+      id: "seed-timeoff-member",
+      userId: member.id,
+      startDate: new Date("2026-08-24"),
+      endDate: new Date("2026-08-26"),
+      label: "Vacation",
+    },
+  });
+
   console.log("Seed complete.");
   console.log("Admin login:  admin@caliber.dev / admin1234");
   console.log("Team login:   member@caliber.dev / member1234");

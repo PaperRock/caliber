@@ -4,11 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Banknote,
+  CalendarRange,
   Clock,
   FileText,
   FolderKanban,
   LayoutDashboard,
   ListTodo,
+  Palmtree,
+  Settings,
   Users,
   LogOut,
   Menu,
@@ -30,7 +33,9 @@ const baseNav = [
   { href: "/clients", label: "Clients", icon: Users },
   { href: "/projects", label: "Projects", icon: FolderKanban },
   { href: "/tasks", label: "Tasks", icon: ListTodo },
+  { href: "/schedule", label: "Schedule", icon: CalendarRange },
   { href: "/time", label: "Time", icon: Clock },
+  { href: "/time-off", label: "Time off", icon: Palmtree },
   { href: "/invoices", label: "Invoices", icon: FileText },
   { href: "/payments", label: "Payments", icon: Banknote },
 ];
@@ -47,7 +52,13 @@ function initials(name: string) {
 export function AppNav({ user }: { user: NavUser }) {
   const pathname = usePathname();
   const isAdmin = user.role === "ADMIN";
-  const nav = isAdmin ? [...baseNav, { href: "/users", label: "Team", icon: Users }] : baseNav;
+  const nav = isAdmin
+    ? [
+        ...baseNav,
+        { href: "/users", label: "Team", icon: Users },
+        { href: "/settings", label: "Settings", icon: Settings },
+      ]
+    : baseNav;
 
   const navContent = (
     <>

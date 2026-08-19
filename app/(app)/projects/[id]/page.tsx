@@ -10,6 +10,8 @@ import { PageHeader, EmptyState, StatusBadge } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { DriftBadge } from "@/components/drift-badge";
+import { computeEstimateDrift } from "@/lib/schedule";
 import {
   Table,
   TableBody,
@@ -60,6 +62,19 @@ export default async function ProjectDetailPage({
     .reduce((sum, e) => sum + e.durationMinutes, 0);
 
   const burn = stats.budgetBurn;
+
+  const totalEstimated = project.tasks.reduce(
+    (sum, task) => sum + (task.estimatedHours ?? 0),
+    0,
+  );
+  const totalLoggedMinutes = allTime.reduce(
+    (sum, e) => sum + e.durationMinutes,
+    0,
+  );
+  const estimateDrift = computeEstimateDrift({
+    estimatedHours: totalEstimated > 0 ? totalEstimated : null,
+    loggedMinutes: totalLoggedMinutes,
+  });
 
   return (
     <div className="space-y-6">
@@ -191,6 +206,13 @@ export default async function ProjectDetailPage({
         <section className="lg:col-span-2">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-semibold">Tasks</h2>
+            {estimateDrift.status && (
+              <p className="text-xs text-muted-foreground">
+                Estimates: {totalEstimated.toFixed(1)}h ·{" "}
+                {stats.loggedHours.toFixed(1)}h logged ·{" "}
+                {estimateDrift.driftPct?.toFixed(0)}%
+              </p>
+            )}
             {admin && (
               <Button asChild variant="outline" size="sm">
                 <Link href="/tasks">View all</Link>
@@ -236,6 +258,12 @@ export default async function ProjectDetailPage({
                               / {task.estimatedHours}h est
                             </span>
                           )}
+                          <span className="ml-2 inline-flex align-middle">
+                            <DriftBadge
+                              estimatedHours={task.estimatedHours}
+                              loggedMinutes={taskMinutes}
+                            />
+                          </span>
                         </TableCell>
                       </TableRow>
                     );

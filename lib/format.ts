@@ -1,4 +1,4 @@
-import { format, parseISO } from "date-fns";
+import { format, parseISO, startOfWeek } from "date-fns";
 
 export function minutesToHours(minutes: number): number {
   return Math.round((minutes / 60) * 100) / 100;
@@ -32,4 +32,8 @@ export function todayInputValue(): string {
 
 export function daysFromTodayIso(days: number): string {
   return toDateInputValue(new Date(Date.now() + days * 24 * 60 * 60 * 1000));
+}
+
+export function currentWeekStart(): Date {
+  return startOfWeek(new Date(), { weekStartsOn: 1 });
 }

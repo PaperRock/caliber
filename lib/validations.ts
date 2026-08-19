@@ -76,6 +76,45 @@ export const InvoiceDraftSchema = z.object({
   notes: z.string().trim().optional().or(z.literal("")),
 });
 
+export const AgencySchema = z.object({
+  name: z.string().min(1, { error: "Agency name is required." }).trim(),
+  email: z.email({ error: "Enter a valid email address." }).trim().optional().or(z.literal("")),
+  phone: z.string().trim().optional().or(z.literal("")),
+  address: z.string().trim().optional().or(z.literal("")),
+  taxId: z.string().trim().optional().or(z.literal("")),
+  terms: z.string().trim().optional().or(z.literal("")),
+});
+
+export const AssignmentSchema = z
+  .object({
+    taskId: z.string().min(1, { error: "Select a task." }),
+    userId: z.string().min(1, { error: "Select a teammate." }),
+    startDate: z.string().min(1, { error: "Start date is required." }),
+    endDate: z.string().min(1, { error: "End date is required." }),
+    durationMinutes: z.coerce
+      .number()
+      .int()
+      .min(1, { error: "Planned hours must be positive." })
+      .max(20000),
+    notes: z.string().trim().optional().or(z.literal("")),
+  })
+  .refine((data) => data.endDate >= data.startDate, {
+    error: "End date must be on or after the start date.",
+    path: ["endDate"],
+  });
+
+export const TimeOffSchema = z
+  .object({
+    userId: z.string().min(1, { error: "Select a teammate." }),
+    startDate: z.string().min(1, { error: "Start date is required." }),
+    endDate: z.string().min(1, { error: "End date is required." }),
+    label: z.string().trim().optional().or(z.literal("")),
+  })
+  .refine((data) => data.endDate >= data.startDate, {
+    error: "End date must be on or after the start date.",
+    path: ["endDate"],
+  });
+
 export const UserSchema = z.object({
   name: z.string().min(2, { error: "Name must be at least 2 characters." }).trim(),
   email: z.email({ error: "Enter a valid email address." }).trim(),

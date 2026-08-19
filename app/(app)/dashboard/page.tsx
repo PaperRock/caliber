@@ -9,6 +9,7 @@ import { Wallet, TrendingUp, Clock, AlertTriangle } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, isAdmin } from "@/lib/dal";
 import { computeProjectStats } from "@/lib/project-stats";
+import { computeWeekCapacity } from "@/lib/schedule";
 import { formatMoney } from "@/lib/money";
 import { formatDuration } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
@@ -26,13 +27,20 @@ export default async function DashboardPage() {
   const weekStart = startOfWeek(now, { weekStartsOn: 1 });
   const weekEnd = endOfWeek(now, { weekStartsOn: 1 });
 
+  const activeUsers = await prisma.user.findMany({
+    where: { isActive: true },
+    select: { id: true, name: true },
+  });
+  const activeUserIds = activeUsers.map((u) => u.id);
+
   const [
     invoices,
     payments,
     timeEntries,
     weekEntries,
     projects,
-    users,
+    assignments,
+    timeOff,
   ] = await Promise.all([
     prisma.invoice.findMany({
       include: {
@@ -56,7 +64,22 @@ export default async function DashboardPage() {
       },
       orderBy: { name: "asc" },
     }),
-    prisma.user.findMany({ where: { isActive: true }, select: { id: true } }),
+    prisma.assignment.findMany({
+      where: {
+        userId: { in: activeUserIds },
+        startDate: { lte: weekEnd },
+        endDate: { gte: weekStart },
+      },
+      select: { userId: true, startDate: true, endDate: true, durationMinutes: true },
+    }),
+    prisma.timeOff.findMany({
+      where: {
+        userId: { in: activeUserIds },
+        startDate: { lte: weekEnd },
+        endDate: { gte: weekStart },
+      },
+      select: { userId: true, startDate: true, endDate: true },
+    }),
   ]);
 
   const activeInvoices = invoices.filter((i) => i.status !== "CANCELLED");
@@ -65,8 +88,38 @@ export default async function DashboardPage() {
   const outstanding = billed - collected;
 
   const weekMinutes = weekEntries.reduce((sum, e) => sum + e.durationMinutes, 0);
-  const weekCapacity = users.length * 40 * 60;
-  const utilization = weekCapacity > 0 ? (weekMinutes / weekCapacity) * 100 : 0;
+
+  const capacityRows = activeUsers.map((u) => {
+    const week = computeWeekCapacity(
+      { weekStart },
+      {
+        assignments: assignments
+          .filter((a) => a.userId === u.id)
+          .map((a) => ({
+            startDate: a.startDate,
+            endDate: a.endDate,
+            durationMinutes: a.durationMinutes,
+          })),
+        timeOff: timeOff
+          .filter((t) => t.userId === u.id)
+          .map((t) => ({ startDate: t.startDate, endDate: t.endDate })),
+      },
+    );
+    const logged = weekEntries
+      .filter((e) => e.userId === u.id)
+      .reduce((sum, e) => sum + e.durationMinutes, 0);
+    return { user: u, week, logged };
+  });
+  const scheduledMinutes = capacityRows.reduce(
+    (sum, row) => sum + row.week.totalScheduled,
+    0,
+  );
+  const scheduleCapacity = capacityRows.reduce(
+    (sum, row) => sum + row.week.totalCapacity,
+    0,
+  );
+  const scheduledPct =
+    scheduleCapacity > 0 ? (scheduledMinutes / scheduleCapacity) * 100 : 0;
 
   const billable = timeEntries.filter((e) => e.billable);
 
@@ -206,13 +259,15 @@ export default async function DashboardPage() {
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
               <Clock className="size-4" />
-              Utilization (this week)
+              Scheduled utilization
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-semibold">{utilization.toFixed(0)}%</p>
+            <p className="text-2xl font-semibold">{scheduledPct.toFixed(0)}%</p>
             <p className="text-xs text-muted-foreground">
-              {formatDuration(weekMinutes)} logged · {users.length} active
+              {formatDuration(scheduledMinutes)} scheduled ·{" "}
+              {formatDuration(scheduleCapacity)} capacity ·{" "}
+              {formatDuration(weekMinutes)} logged
             </p>
           </CardContent>
         </Card>
@@ -299,6 +354,54 @@ export default async function DashboardPage() {
           </div>
         </section>
       </div>
+
+      <section>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-semibold">Team capacity</h2>
+          <Button asChild variant="outline" size="sm">
+            <Link href="/schedule">Open schedule</Link>
+          </Button>
+        </div>
+        {capacityRows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No active teammates.</p>
+        ) : (
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {capacityRows.map(({ user: person, week, logged }) => (
+              <div key={person.id} className="rounded-xl border p-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-medium">{person.name}</p>
+                  <span
+                    className={`text-xs font-medium ${
+                      week.utilization > 100
+                        ? "text-destructive"
+                        : week.utilization > 80
+                          ? "text-amber-600 dark:text-amber-400"
+                          : "text-muted-foreground"
+                    }`}
+                  >
+                    {week.utilization.toFixed(0)}% scheduled
+                  </span>
+                </div>
+                <Progress
+                  value={Math.min(100, week.utilization)}
+                  className={`mt-2 ${
+                    week.utilization > 100
+                      ? "[&>div]:bg-destructive"
+                      : week.utilization > 80
+                        ? "[&>div]:bg-amber-500"
+                        : ""
+                  }`}
+                />
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {formatDuration(week.totalScheduled)} scheduled ·{" "}
+                  {formatDuration(week.totalCapacity)} capacity ·{" "}
+                  {formatDuration(logged)} logged
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section>
         <div className="mb-3 flex items-center justify-between">

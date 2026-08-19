@@ -72,7 +72,7 @@ export default async function ClientsPage() {
                 <TableRow key={client.id}>
                   <TableCell className="font-medium">
                     <Link
-                      href={`/projects?client=${client.id}`}
+                      href={`/clients/${client.id}`}
                       className="hover:underline"
                     >
                       {client.name}

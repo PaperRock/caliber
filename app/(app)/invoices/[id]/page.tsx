@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { CheckCircle2, Send, Trash2, XCircle } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, Printer, Send, Trash2, XCircle } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import {
   markInvoiceSent,
@@ -68,6 +69,12 @@ export default async function InvoiceDetailPage({
         actions={
           <>
             <StatusBadge kind="invoice" status={status} />
+            <Button asChild variant="outline">
+              <Link href={`/invoices/${invoice.id}/print`}>
+                <Printer />
+                Print / PDF
+              </Link>
+            </Button>
             {admin && invoice.status === "DRAFT" && (
               <>
                 <form action={markInvoiceSent.bind(null, invoice.id)}>

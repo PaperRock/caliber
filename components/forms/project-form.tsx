@@ -25,6 +25,7 @@ const statuses = [
 export function ProjectForm({
   project,
   clients,
+  initialClientId,
 }: {
   project?: {
     id: string;
@@ -40,6 +41,7 @@ export function ProjectForm({
     endDate: Date | null;
   };
   clients: Array<{ id: string; name: string }>;
+  initialClientId?: string;
 }) {
   const action = project ? updateProject.bind(null, project.id) : createProject;
 
@@ -58,7 +60,7 @@ export function ProjectForm({
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="clientId">Client *</Label>
-          <Select name="clientId" defaultValue={project?.clientId}>
+          <Select name="clientId" defaultValue={project?.clientId ?? initialClientId}>
             <SelectTrigger id="clientId">
               <SelectValue placeholder="Select a client" />
             </SelectTrigger>

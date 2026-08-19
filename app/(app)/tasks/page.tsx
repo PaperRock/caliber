@@ -7,6 +7,7 @@ import { PageHeader, EmptyState } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { TaskStatusChanger } from "@/components/task-status-changer";
+import { DriftBadge } from "@/components/drift-badge";
 
 const columns = [
   { status: "TODO", label: "To do", accent: "bg-muted" },
@@ -125,6 +126,12 @@ export default async function TasksPage() {
                             {task.estimatedHours
                               ? ` · ${task.estimatedHours}h est`
                               : ""}
+                            <span className="ml-1.5 inline-flex align-middle">
+                              <DriftBadge
+                                estimatedHours={task.estimatedHours}
+                                loggedMinutes={loggedMinutes}
+                              />
+                            </span>
                           </p>
                         </div>
                       );

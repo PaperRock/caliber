@@ -5,7 +5,13 @@ import { ProjectForm } from "@/components/forms/project-form";
 
 export const metadata = { title: "New project | Caliber" };
 
-export default async function NewProjectPage() {
+export default async function NewProjectPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ client?: string }>;
+}) {
+  const { client } = await searchParams;
+
   const clients = await prisma.client.findMany({
     where: { active: true },
     orderBy: { name: "asc" },
@@ -27,7 +33,7 @@ export default async function NewProjectPage() {
           Budgets and rates drive the project&apos;s health and profitability views.
         </p>
       </div>
-      <ProjectForm clients={clients} />
+      <ProjectForm clients={clients} initialClientId={client} />
     </div>
   );
 }
